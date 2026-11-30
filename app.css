@@ -1,5 +1,8 @@
 /* ===== Mi Agenda — bullet journal aesthetic ===== */
 :root {
+  /* dónde se pegan los encabezados: un poco por encima del borde de la barra,
+     que se desvanece, para que no se asome una franja de la tabla por detrás */
+  --topbar-h: 50px;
   --paper: #faf6ef;
   --paper-2: #ffffff;
   --ink: #3d3a36;
@@ -331,6 +334,36 @@ table.pixel td.cell {
 table.pixel td.cell.off { background: repeating-linear-gradient(45deg, #eee9df, #eee9df 3px, #f7f3ea 3px, #f7f3ea 6px); cursor: default; }
 table.pixel td.cell.today { outline: 2px solid var(--ink); outline-offset: -2px; }
 table.pixel td.rowlbl { font-size: 10px; color: var(--ink-soft); padding-right: 5px; text-align: right; }
+/* Tracker de hábitos en vertical: días abajo, hábitos como columnas.
+   El encabezado se queda pegado arriba para no perder de vista los nombres. */
+/* separate (no collapse) porque con border-collapse el encabezado pegajoso
+   no funciona en Chrome; las líneas se dibujan solo a la derecha y abajo
+   para que la rejilla siga siendo de 1px */
+table.pixel.hab-v {
+  width: 100%; table-layout: fixed; margin: 0;
+  border-collapse: separate; border-spacing: 0;
+  border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+}
+table.pixel.hab-v th.hab-corner { width: 26px; }
+table.pixel.hab-v th.hab-col {
+  font-size: 10px; line-height: 1.25; padding: 4px 1px 6px; vertical-align: bottom;
+  word-break: break-word; hyphens: auto; color: var(--ink);
+}
+/* se pega DEBAJO de la barra de arriba, que también es pegajosa */
+table.pixel.hab-v thead th {
+  position: sticky; top: var(--topbar-h); z-index: 2; background: var(--paper-2);
+  box-shadow: 0 1px 0 var(--line);
+}
+table.pixel.hab-v td.cell {
+  width: auto; min-width: 0; height: 24px;
+  border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+table.pixel.hab-v td.hab-day {
+  width: 26px; text-align: center; font-size: 10px; padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+table.pixel.hab-v tr.hab-today td.hab-day { font-weight: 800; color: var(--ink); }
+
 .multi-halves { position: absolute; inset: 0; display: flex; }
 .multi-halves span { flex: 1; }
 
@@ -351,6 +384,8 @@ table.pixel td.rowlbl { font-size: 10px; color: var(--ink-soft); padding-right: 
 /* Goals */
 .goal-cat-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; }
 .goal-cat-tabs .chip { white-space: nowrap; }
+/* variante sin deslizar: todos los botones a la vista, en varias filas */
+.goal-cat-tabs.wrap { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; }
 .goal {
   border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2);
   padding: 12px; margin: 8px 0; cursor: pointer;

@@ -1047,7 +1047,8 @@ function renderInsights() {
 
 function renderTrackers() {
   const trk = UI.trk;
-  let html = '<h1 class="page-title">trackers</h1><div class="goal-cat-tabs">';
+  // sin barra deslizable: los botones se acomodan en varias filas y se ven todos
+  let html = '<h1 class="page-title">trackers</h1><div class="goal-cat-tabs wrap">';
   TRACKER_LIST.forEach(k => {
     html += '<button class="chip' + (k === trk ? ' on' : '') + '" data-seltrk="' + k + '"' +
       (k === trk ? ' style="background:var(--teal);color:#fff;border-color:var(--teal)"' : '') + '>' + t('trk.' + k).replace(' tracker', '') + '</button>';
@@ -1119,20 +1120,27 @@ function renderHabitTracker() {
   const dim = daysInMonth(y, m);
   let html = '<div class="wk-nav"><button class="btn secondary small" id="hm-prev">‹</button><b>' + months[m] + ' ' + y + '</b>' +
     '<button class="btn secondary small" id="hm-next">›</button></div>';
-  html += '<div class="card wide"><div class="pixel-wrap"><table class="pixel"><tr><th style="text-align:left">·</th>';
-  for (let d = 1; d <= dim; d++) html += '<th>' + d + '</th>';
-  html += '</tr>';
+  // Los días van HACIA ABAJO y los hábitos son las columnas: así los nombres
+  // quedan siempre arriba a la vista y marcar el día 28 es bajar, no deslizar
+  // treinta casillas a la derecha perdiendo de vista de qué hábito se trata.
+  // el encabezado va en <thead> para que se pueda quedar pegado al desplazar
+  html += '<div class="card wide"><table class="pixel hab-v"><thead><tr><th class="hab-corner"></th>';
   DB.habits.forEach(h => {
-    html += '<tr><td class="rowlbl" style="white-space:nowrap;font-size:11px">' + esc(h.name) + '</td>';
-    for (let d = 1; d <= dim; d++) {
-      const iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-      const on = (DB.habitLog[iso] || []).includes(h.id);
-      html += '<td class="cell' + (iso === todayISO() ? ' today' : '') + '" data-hab="' + h.id + '" data-date="' + iso + '"' +
-        (on ? ' style="background:' + h.color + '"' : '') + '></td>';
-    }
-    html += '</tr>';
+    html += '<th class="hab-col"><span style="border-bottom:3px solid ' + h.color + '">' + esc(h.name) + '</span></th>';
   });
-  html += '</table></div></div>';
+  html += '</tr></thead><tbody>';
+  for (let d = 1; d <= dim; d++) {
+    const iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const hoy = iso === todayISO();
+    html += '<tr' + (hoy ? ' class="hab-today"' : '') + '><td class="rowlbl hab-day">' + d + '</td>';
+    DB.habits.forEach(h => {
+      const on = (DB.habitLog[iso] || []).includes(h.id);
+      html += '<td class="cell' + (hoy ? ' today' : '') + '" data-hab="' + h.id + '" data-date="' + iso + '"' +
+        (on ? ' style="background:' + h.color + '"' : '') + '></td>';
+    });
+    html += '</tr>';
+  }
+  html += '</tbody></table></div>';
   // streaks
   html += '<div class="card"><div class="section-title"><span class="st-left">🔥 ' + t('today.streak') + '</span></div><div class="stat-row">';
   DB.habits.forEach(h => {
