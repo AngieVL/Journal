@@ -22,7 +22,8 @@ const DEFAULT_DB = {
   tasks: {},           // 'YYYY-MM-DD': [{id,title,done}]
   inbox: [],           // pendientes sin fecha, en espera de que ella les asigne día
   recurring: [],       // rutinas que se agendan solas: {id,title,cat,time,place,notes,rule,mt}
-  wins: [],            // muro de logros: evidencia para los días grises {id,date,text,auto,mt}
+  // (el muro de logros se quitó: repetía lo que la pestaña de Metas ya muestra.
+  //  Si quedan entradas viejas en la base, se ignoran solas.)
   badDay: null,        // modo día suave: {date:'YYYY-MM-DD', taskId:'id'|null}
   weekNotes: {},       // 'N'+lunes: 'text'  (viejo tráfico de texto libre; se migra a trafico)
   trafico: {},         // 'N'+lunes: [{id,title,done,cat,mt}] en orden de prioridad (1 = más importante)

@@ -1,62 +1,21 @@
-// ===== Muro de logros + Modo día suave =====
-// Dos piezas pensadas para los días grises: una guarda evidencia de que sí
-// avanza, y la otra reduce el día a una sola cosa en vez de abandonar todo.
+// ===== Modo día suave =====
+// Reduce el día a una sola cosa, en vez de dar todo por perdido.
+//
+// El "muro de logros" que vivía aquí se quitó: era una lista aparte que había
+// que alimentar a mano y terminaba repitiendo lo que la pestaña de Metas ya
+// muestra. La evidencia para los días grises ahora sale de ahí directamente.
 
-// ---------------- muro de logros ----------------
-function addWin(texto, auto) {
-  if (!texto) return;
-  const w = stamp({ id: uid(), date: todayISO(), text: String(texto).slice(0, 200) });
-  if (auto) w.auto = true;
-  (DB.wins || (DB.wins = [])).unshift(w);   // lo más reciente primero
-  saveDB();
-}
-
-function winsCardHTML() {
-  const wins = DB.wins || [];
-  const verTodos = UI.winsAll;
-  const lista = verTodos ? wins : wins.slice(0, 5);
-  let html = '<div class="card"><div class="section-title"><span class="st-left">🏆 ' + t('wins.title') + '</span>' +
-    (wins.length ? '<span class="muted" style="font-size:12px">' + wins.length + '</span>' : '') + '</div>';
-  if (lista.length) {
-    html += lista.map(w =>
-      '<div class="win-row" data-win="' + w.id + '">' +
-      '<span class="win-mark">' + (w.auto ? '🎉' : '✦') + '</span>' +
-      '<span class="win-text">' + esc(w.text) + '</span>' +
-      '<span class="win-date">' + fmtDate(w.date) + '</span>' +
-      '<button class="tk-del win-del">✕</button></div>').join('');
-    if (wins.length > 5) {
-      html += '<button class="btn ghost small" id="wins-toggle" style="width:100%">' +
-        (verTodos ? t('wins.less') : t('wins.more').replace('{n}', wins.length - 5)) + '</button>';
-    }
-  } else {
-    html += '<div class="empty">' + t('wins.empty') + '</div>';
-  }
-  html += '<div class="add-row"><input type="text" id="win-new" placeholder="' + t('wins.ph') + '">' +
-    '<button class="btn" id="win-add">+</button></div>' +
-    '<div class="muted" style="font-size:11.5px;margin-top:6px">' + t('wins.hint') + '</div></div>';
-  return html;
-}
-
-function bindWins(root) {
-  const add = () => {
-    const inp = root.querySelector('#win-new');
-    if (!inp || !inp.value.trim()) return;
-    addWin(inp.value.trim());
-    render();
-  };
-  const b = root.querySelector('#win-add');
-  if (b) b.onclick = add;
-  const inp = root.querySelector('#win-new');
-  if (inp) inp.onkeydown = e => { if (e.key === 'Enter') add(); };
-  const tg = root.querySelector('#wins-toggle');
-  if (tg) tg.onclick = () => { UI.winsAll = !UI.winsAll; render(); };
-  root.querySelectorAll('[data-win]').forEach(row => {
-    row.querySelector('.win-del').onclick = () => {
-      tomb('win:' + row.dataset.win);
-      DB.wins = (DB.wins || []).filter(w => w.id !== row.dataset.win);
-      saveDB(); render();
-    };
+// Una cosa que YA cumplió, sacada de sus metas e hitos. Sin nada que llenar.
+function logroAlAzar() {
+  const logros = [];
+  (DB.goals || []).forEach(g => {
+    if (g.done) logros.push({ texto: g.title, fecha: g.doneAt || null });
+    (g.milestones || []).forEach(m => {
+      if (m.done) logros.push({ texto: m.title.replace(/^[A-Za-z-]+:\s*/, ''), fecha: m.doneAt || null, meta: g.title });
+    });
   });
+  if (!logros.length) return null;
+  return logros[Math.floor(Math.random() * logros.length)];
 }
 
 // ---------------- modo día suave ----------------
@@ -118,13 +77,16 @@ function renderBadDay() {
   }
   html += '</div>';
 
-  // un logro del muro: evidencia de que otros días sí pudo
-  const wins = DB.wins || [];
-  if (wins.length) {
-    const w = wins[Math.floor(Math.random() * Math.min(wins.length, 10))];
+  // algo que ya cumplió: evidencia de que otros días sí pudo
+  const logro = logroAlAzar();
+  if (logro) {
     html += '<div class="card"><div class="section-title"><span class="st-left">🏆 ' + t('bad.remember') + '</span></div>' +
-      '<div class="win-text" style="font-size:15px">' + esc(w.text) + '</div>' +
-      '<div class="muted" style="font-size:12px;margin-top:4px">' + fmtDate(w.date, { year: true }) + '</div></div>';
+      '<div class="win-text" style="font-size:15px">' + esc(logro.texto) + '</div>' +
+      (logro.meta || logro.fecha
+        ? '<div class="muted" style="font-size:12px;margin-top:4px">' +
+          [logro.meta ? esc(logro.meta) : '', logro.fecha ? fmtDate(logro.fecha, { year: true }) : '']
+            .filter(Boolean).join(' · ') + '</div>'
+        : '') + '</div>';
   }
 
   // los hábitos siguen, son victorias baratas

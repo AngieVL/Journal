@@ -50,7 +50,6 @@ function renderGoals() {
       (g.done ? '<span>🎉</span>' : '') + '</div></div>';
   });
   html += '<button class="btn" id="goal-add" style="width:100%;margin-top:10px">+ ' + t('goals.add') + '</button>';
-  html += winsCardHTML();   // evidencia de lo que ya logro
   return html;
 }
 
@@ -62,7 +61,6 @@ function reviewLabel(k) {
 }
 
 function bindGoals(root) {
-  bindWins(root);
   root.querySelector('#gy-prev').onclick = () => { UI.goalYear--; render(); };
   root.querySelector('#gy-next').onclick = () => { UI.goalYear++; render(); };
   root.querySelectorAll('[data-gcat]').forEach(b => b.onclick = () => { UI.goalCat = b.dataset.gcat; render(); });
@@ -149,7 +147,7 @@ function openGoalDetail(goalId) {
     g.done = !g.done;
     if (g.done) g.doneAt = todayISO(); else delete g.doneAt;
     stamp(g); saveDB(); closeModal(); render();
-    if (g.done) { toast('🎉✨'); celebrate('goal', g.id, g.title); addWin(t('wins.goal') + ' ' + g.title, true); }
+    if (g.done) { toast('🎉✨'); celebrate('goal', g.id, g.title); }
   };
   md.querySelector('#gd-del').onclick = () => {
     if (!confirm(t('goals.deleteconfirm'))) return;

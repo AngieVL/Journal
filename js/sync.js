@@ -332,8 +332,6 @@ function mergeRemote(r) {
   };
   DB.inbox = mergeById(DB.inbox || [], r.inbox, 'inbox:');
   DB.recurring = mergeById(DB.recurring || [], r.recurring, 'rec:');
-  DB.wins = mergeById(DB.wins || [], r.wins, 'win:');
-  DB.wins.sort(function (a, b) { return (a.date < b.date) ? 1 : -1; });   // recientes primero
   DB.events = mergeById(DB.events || [], r.events, 'ev:');
   DB.body = mergeById(DB.body || [], r.body, 'body:');
 
