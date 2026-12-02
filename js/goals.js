@@ -8,7 +8,59 @@ function renderGoals() {
   html += '<div class="wk-nav"><button class="btn secondary small" id="gy-prev">‹</button><b>' + y + '</b>' +
     '<button class="btn secondary small" id="gy-next">›</button></div>';
 
-  // ritual banners
+  // category tabs
+  html += '<div class="goal-cat-tabs wrap"><button class="chip' + (UI.goalCat === 'all' ? ' on' : '') + '" data-gcat="all">' + t('goals.all') + '</button>';
+  GOAL_CATS.forEach(c => {
+    const on = UI.goalCat === c;
+    html += '<button class="chip' + (on ? ' on' : '') + '" data-gcat="' + c + '"' +
+      (on ? ' style="background:' + CAT_COLORS[c] + '33;border-color:' + CAT_COLORS[c] + '"' : '') + '>' + t('goals.' + c) + '</button>';
+  });
+  html += '</div>';
+
+  const goals = DB.goals.filter(g => g.year === y && (UI.goalCat === 'all' || g.category === UI.goalCat));
+  const todas = DB.goals.filter(g => g.year === y);
+  const listas = goals.filter(g => g.done);
+  const curso = goals.filter(g => !g.done);
+
+  // Titular del ano: UNA razon contra su limite, por eso aqui si va un anillo.
+  // Debajo, los medidores por area con las barras alineadas, que son los que
+  // de verdad se comparan entre si.
+  if (todas.length) {
+    const areas = {};
+    todas.forEach(g => {
+      const k = g.category || 'personal';
+      areas[k] = areas[k] || { nombre: t('goals.' + k), total: 0, hecho: 0, color: CAT_COLORS[k], cat: k };
+      areas[k].total++;
+      if (g.done) areas[k].hecho++;
+    });
+    const filas = Object.keys(areas).map(k => areas[k]).sort((a, b) => b.total - a.total);
+    const hechasY = todas.filter(g => g.done).length;
+    html += '<div class="card"><div class="an-split">' +
+      anuAnillo(hechasY, todas.length, t('goals.year')) +
+      '<div class="an-split-r">' + anuMedidores(filas) + '</div></div></div>';
+  }
+
+  if (!goals.length) html += '<div class="empty">' + t('goals.none') + '</div>';
+
+  // En curso, de la mas cerca de cerrarse a la mas lejos: cerrando el ano eso
+  // es lo util, ver que esta al alcance.
+  if (curso.length) {
+    html += '<div class="section-title mt16"><span class="st-left">🎯 ' + t('goals.open') +
+      '<span class="g-count">' + curso.length + '</span></span></div>';
+    curso.slice().sort((a, b) => goalProgress(b) - goalProgress(a)).forEach(g => { html += goalRowHTML(g); });
+  }
+
+  // Cumplidas al final y plegadas: son 20, no pueden tapar lo que falta.
+  if (listas.length) {
+    html += '<div class="section-title mt16 g-fold" id="g-fold"><span class="st-left">🎉 ' + t('goals.closed') +
+      '<span class="g-count">' + listas.length + '</span></span>' +
+      '<span class="muted">' + (UI.goalsDone ? t('wins.lessx') : t('wins.morex')) + '</span></div>';
+    if (UI.goalsDone) listas.forEach(g => { html += goalRowHTML(g); });
+  }
+
+  // Rituales y revisiones al final: lo primero que tiene que ver al abrir
+  // Metas son las metas, no los accesos a otras pantallas.
+
   const startKey = 'start-' + y, endKey = 'end-' + y;
   html += '<div class="ritual-banner" id="ritual-start"><div class="rb-title">🌅 ' + t('goals.ritual.start') + (DB.ritual[startKey] ? ' ✓' : '') + '</div>' +
     (DB.ritual[startKey] && DB.ritual[startKey].word ? '<div class="rb-sub">✨ "' + esc(DB.ritual[startKey].word) + '"</div>' : '') + '</div>';
@@ -27,30 +79,25 @@ function renderGoals() {
   }
   html += '</div>';
 
-  // category tabs
-  html += '<div class="goal-cat-tabs"><button class="chip' + (UI.goalCat === 'all' ? ' on' : '') + '" data-gcat="all">' + t('goals.all') + '</button>';
-  GOAL_CATS.forEach(c => {
-    const on = UI.goalCat === c;
-    html += '<button class="chip' + (on ? ' on' : '') + '" data-gcat="' + c + '"' +
-      (on ? ' style="background:' + CAT_COLORS[c] + '33;border-color:' + CAT_COLORS[c] + '"' : '') + '>' + t('goals.' + c) + '</button>';
-  });
-  html += '</div>';
-
-  const goals = DB.goals.filter(g => g.year === y && (UI.goalCat === 'all' || g.category === UI.goalCat));
-  if (!goals.length) html += '<div class="empty">' + t('goals.none') + '</div>';
-  goals.forEach(g => {
-    const p = Math.round(goalProgress(g) * 100);
-    const auto = g.target ? goalAutoCount(g) : null;
-    html += '<div class="goal' + (g.done ? ' done' : '') + '" data-goal="' + g.id + '">' +
-      '<div class="g-head"><span class="ev-dot" style="background:' + CAT_COLORS[g.category] + ';width:10px;height:10px;border-radius:50%"></span>' +
-      '<span class="g-title">' + esc(g.title) + '</span><b>' + p + '%</b></div>' +
-      '<div class="progress"><div class="bar" style="width:' + p + '%;background:' + CAT_COLORS[g.category] + '"></div></div>' +
-      '<div class="g-meta"><span>' + t('goals.' + g.category) + '</span>' +
-      (g.target ? '<span>' + auto + ' / ' + g.target + (g.tracker === 'gym' ? ' 🏋️' : '') + '</span>' : '') +
-      (g.done ? '<span>🎉</span>' : '') + '</div></div>';
-  });
   html += '<button class="btn" id="goal-add" style="width:100%;margin-top:10px">+ ' + t('goals.add') + '</button>';
   return html;
+}
+
+// Una fila de meta: nombre grande, barra alineada y la cifra. El color de la
+// categoria va en el puntito de identidad, no en la barra (la paleta de
+// categorias no pasa como paleta de graficos; ver anuario.js).
+function goalRowHTML(g) {
+  const p = Math.round(goalProgress(g) * 100);
+  const auto = g.target ? goalAutoCount(g) : null;
+  return '<div class="goal' + (g.done ? ' done' : '') + '" data-goal="' + g.id + '">' +
+    '<div class="g-head">' +
+    '<span class="an-dot" style="background:' + CAT_COLORS[g.category] + '"></span>' +
+    '<span class="g-title">' + esc(g.title) + '</span>' +
+    (g.done ? '<span class="g-pct">🎉</span>' : '<span class="g-pct">' + p + '%</span>') + '</div>' +
+    '<div class="an-track"><div class="an-fill" style="width:' + p + '%;background:' + anuAcento() + '"></div></div>' +
+    '<div class="g-meta"><span>' + t('goals.' + g.category) + '</span>' +
+    (g.target ? '<span>' + auto + ' / ' + g.target + (g.tracker === 'gym' ? ' 🏋️' : '') + '</span>' : '') +
+    '</div></div>';
 }
 
 function reviewLabel(k) {
@@ -65,6 +112,8 @@ function bindGoals(root) {
   root.querySelector('#gy-next').onclick = () => { UI.goalYear++; render(); };
   root.querySelectorAll('[data-gcat]').forEach(b => b.onclick = () => { UI.goalCat = b.dataset.gcat; render(); });
   root.querySelectorAll('[data-goal]').forEach(el => el.onclick = () => openGoalDetail(el.dataset.goal));
+  const fold = root.querySelector('#g-fold');
+  if (fold) fold.onclick = () => { UI.goalsDone = !UI.goalsDone; render(); };
   root.querySelector('#goal-add').onclick = openGoalForm;
   root.querySelector('#ritual-start').onclick = () => openRitual('start');
   root.querySelector('#ritual-end').onclick = () => openRitual('end');

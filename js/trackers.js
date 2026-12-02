@@ -174,8 +174,11 @@ function renderStats(trk, year) {
   return html;
 }
 
+// Oscurece un color de categoria para usarlo como TEXTO en el tema claro.
+// Con 0.72 el amarillo de Trabajo quedaba en 3.04:1 sobre blanco, flojo para
+// texto de 15px; con 0.58 el peor caso sube a 4.51:1 y pasa AA.
 function darker(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.floor(((n >> 16) & 255) * 0.72), g = Math.floor(((n >> 8) & 255) * 0.72), b = Math.floor((n & 255) * 0.72);
+  const n = parseInt(hex.slice(1), 16), f = 0.58;
+  const r = Math.floor(((n >> 16) & 255) * f), g = Math.floor(((n >> 8) & 255) * f), b = Math.floor((n & 255) * f);
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }

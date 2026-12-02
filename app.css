@@ -81,16 +81,16 @@ body {
 .card {
   background: var(--paper-2); border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: var(--shadow);
-  padding: 14px; margin: 12px 0;
+  padding: 16px 14px; margin: 14px 0;
 }
 .section-title {
-  font-weight: 700; letter-spacing: 3px; text-transform: lowercase;
-  font-size: 15px; margin: 4px 0 8px;
+  font-weight: 700; letter-spacing: 1.4px; text-transform: lowercase;
+  font-size: 15px; margin: 2px 0 10px;
   display: flex; align-items: center; gap: 8px; justify-content: space-between;
 }
 .section-title .st-left { display: flex; align-items: center; gap: 8px; }
-h1.page-title { font-size: 22px; letter-spacing: 3px; font-weight: 700; margin: 8px 2px; text-transform: lowercase; }
-.subtitle { color: var(--ink-soft); font-size: 13px; margin: -4px 2px 8px; }
+h1.page-title { font-size: 23px; letter-spacing: 1.2px; font-weight: 800; margin: 10px 2px 2px; text-transform: lowercase; }
+.subtitle { color: var(--ink-soft); font-size: 13px; margin: 0 2px 10px; }
 
 /* Buttons */
 .btn {
@@ -116,7 +116,7 @@ textarea { resize: vertical; min-height: 70px; }
 label.fld { display: block; font-size: 13px; font-weight: 600; color: var(--ink-soft); margin: 10px 0 4px; }
 
 /* Task list */
-.task { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px dashed var(--line); }
+.task { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px dashed var(--line); }
 .task:last-child { border-bottom: none; }
 .task .tk-check {
   width: 22px; height: 22px; min-width: 22px; border-radius: 50%;
@@ -124,7 +124,7 @@ label.fld { display: block; font-size: 13px; font-weight: 600; color: var(--ink-
   display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff;
 }
 .task.done .tk-check { background: var(--teal); border-color: var(--teal); }
-.task .tk-title { flex: 1; }
+.task .tk-title { flex: 1; font-size: 15px; line-height: 1.35; }
 .task.done .tk-title { text-decoration: line-through; color: var(--ink-soft); background: var(--hl-done); border-radius: 4px; padding: 0 4px; }
 .task .tk-del, .task .tk-move { background: none; border: none; cursor: pointer; font-size: 15px; opacity: .45; padding: 4px; }
 .task .tk-title { cursor: pointer; }
@@ -491,7 +491,7 @@ svg.spark { width: 100%; height: 120px; }
 .ritual-banner {
   background: linear-gradient(135deg, #efe6f7, #dff3f0);
   border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 14px; margin: 12px 0; cursor: pointer;
+  padding: 16px 14px; margin: 14px 0; cursor: pointer;
 }
 .ritual-banner.rb-end { background: linear-gradient(135deg, #fdeee2, #f7e6f0); }
 .ritual-banner .rb-title { font-weight: 700; letter-spacing: 1px; }
@@ -591,3 +591,16 @@ svg.spark { width: 100%; height: 120px; }
 .an-xvals { margin: 0 0 1px; }
 .an-xvals > span { font-size: 9.5px; font-weight: 700; color: var(--ink); height: 12px; }
 @media (min-width: 720px) { .an-line { height: 130px; } }
+
+/* Metas: filas mas legibles y las secciones plegables */
+.goal .g-head { gap: 8px; }
+.goal .g-title { font-size: 14.5px; line-height: 1.3; }
+.goal .g-pct { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); font-size: 14px; }
+.goal .an-track { margin: 8px 0 2px; }
+.goal .g-meta { font-size: 11.5px; }
+.g-count {
+  background: var(--line); color: var(--ink-soft); border-radius: 999px;
+  font-size: 11px; font-weight: 700; padding: 1px 7px; margin-left: 6px; letter-spacing: 0;
+}
+.g-fold { cursor: pointer; }
+.g-fold .muted { letter-spacing: 0; font-size: 12px; }
