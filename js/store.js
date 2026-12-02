@@ -72,6 +72,11 @@ function loadDB() {
     DB.settings.plan2026 = true;
     saveDB();
   }
+  // repara listas con ids duplicados (ver dedupePorId)
+  const nCat = (DB.categories || []).length, nHab = (DB.habits || []).length;
+  DB.categories = dedupePorId(DB.categories);
+  DB.habits = dedupePorId(DB.habits);
+  if (DB.categories.length !== nCat || DB.habits.length !== nHab) saveDB();
   migrarTrafico();
   window.DB = DB;
 }
@@ -221,6 +226,20 @@ function seedGoals2026() {
       ms(4, 'Oct-Nov: Keep the monthly plan'),
       ms(4, 'Dec: End-of-year gathering 🎄')] })
   ];
+}
+
+// Dos entradas con el MISMO id son la misma cosa duplicada (pasaba al
+// renombrar una categoria en un dispositivo: la fusion casaba por nombre y
+// agregaba una copia). Se queda la version mas reciente y se borra la otra.
+// Nada que apunte a ese id se toca, porque el id no cambia.
+function dedupePorId(arr) {
+  const vistos = new Map();
+  (arr || []).forEach(x => {
+    if (!x || !x.id) return;
+    const prev = vistos.get(x.id);
+    if (!prev || (x.mt || 0) > (prev.mt || 0)) vistos.set(x.id, x);
+  });
+  return Array.from(vistos.values());
 }
 
 function saveDB() {

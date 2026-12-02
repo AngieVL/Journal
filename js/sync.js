@@ -212,13 +212,19 @@ function mergeRemote(r) {
 
   // --- categorías y hábitos por nombre + mapa de ids remotos → locales ---
   const idMap = {};
+  // El ID manda; el nombre es solo el plan B para lo que cada dispositivo
+  // sembro con ids propios (las metas). Antes casaba SOLO por nombre, asi que
+  // renombrar una categoria en un dispositivo la DUPLICABA en el otro: llegaba
+  // {id:'work', name:'Work'}, no encontraba ningun "work" por nombre y la
+  // agregaba al lado de {id:'work', name:'Trabajo'}.
   const mergeNamed = (localArr, remoteArr, prefix, onBoth) => {
+    const byId = new Map(localArr.map(x => [x.id, x]));
     const byName = new Map(localArr.map(x => [lowKey(x.name || x.title), x]));
     (remoteArr || []).forEach(rx => {
       const k = prefix + lowKey(rx.name || rx.title);
       if (dead(k)) return;
-      const lx = byName.get(lowKey(rx.name || rx.title));
-      if (!lx) { localArr.push(rx); byName.set(lowKey(rx.name || rx.title), rx); idMap[rx.id] = rx.id; }
+      const lx = byId.get(rx.id) || byName.get(lowKey(rx.name || rx.title));
+      if (!lx) { localArr.push(rx); byId.set(rx.id, rx); byName.set(lowKey(rx.name || rx.title), rx); idMap[rx.id] = rx.id; }
       else {
         idMap[rx.id] = lx.id;
         if (onBoth) onBoth(lx, rx);
@@ -228,8 +234,8 @@ function mergeRemote(r) {
     return localArr.filter(x => !dead(prefix + lowKey(x.name || x.title)));
   };
 
-  DB.categories = mergeNamed(DB.categories || [], r.categories, 'cat:');
-  DB.habits = mergeNamed(DB.habits || [], r.habits, 'hab:');
+  DB.categories = dedupePorId(mergeNamed(DB.categories || [], r.categories, 'cat:'));
+  DB.habits = dedupePorId(mergeNamed(DB.habits || [], r.habits, 'hab:'));
 
   // --- metas por título; hitos y pasos por título dentro de su meta ---
   DB.goals = mergeNamed(DB.goals || [], r.goals, 'goal:', (lg, rg) => {
