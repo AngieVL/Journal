@@ -9,7 +9,7 @@ function renderGoals() {
     '<button class="btn secondary small" id="gy-next">›</button></div>';
 
   // category tabs
-  html += '<div class="goal-cat-tabs wrap"><button class="chip' + (UI.goalCat === 'all' ? ' on' : '') + '" data-gcat="all">' + t('goals.all') + '</button>';
+  html += '<div class="goal-cat-tabs"><button class="chip' + (UI.goalCat === 'all' ? ' on' : '') + '" data-gcat="all">' + t('goals.all') + '</button>';
   GOAL_CATS.forEach(c => {
     const on = UI.goalCat === c;
     html += '<button class="chip' + (on ? ' on' : '') + '" data-gcat="' + c + '"' +

@@ -382,10 +382,11 @@ table.pixel.hab-v tr.hab-today td.hab-day { font-weight: 800; color: var(--ink);
 .stat .lbl { font-size: 11.5px; color: var(--ink-soft); }
 
 /* Goals */
-.goal-cat-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; }
+/* Nunca una tira deslizable: los botones se acomodan en varias filas y se
+   ven todos de una. Vale para el filtro de categorias, las metas y los
+   trackers, que comparten esta clase. */
+.goal-cat-tabs { display: flex; flex-wrap: wrap; gap: 6px; row-gap: 6px; padding: 4px 0; }
 .goal-cat-tabs .chip { white-space: nowrap; }
-/* variante sin deslizar: todos los botones a la vista, en varias filas */
-.goal-cat-tabs.wrap { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; }
 .goal {
   border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2);
   padding: 12px; margin: 8px 0; cursor: pointer;
@@ -604,3 +605,16 @@ svg.spark { width: 100%; height: 120px; }
 }
 .g-fold { cursor: pointer; }
 .g-fold .muted { letter-spacing: 0; font-size: 12px; }
+
+/* Lista del mes agrupada por categoria */
+.m-group { margin-top: 14px; }
+.m-group:first-of-type { margin-top: 4px; }
+.m-group-head {
+  display: flex; align-items: center; gap: 7px;
+  padding: 4px 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 2px;
+}
+.m-group-name { flex: 1; min-width: 0; font-weight: 700; font-size: 13px; color: var(--ink); }
+.m-group-n {
+  background: var(--line); color: var(--ink-soft); border-radius: 999px;
+  font-size: 11px; font-weight: 700; padding: 1px 7px; font-variant-numeric: tabular-nums;
+}

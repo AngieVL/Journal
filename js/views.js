@@ -13,11 +13,11 @@ function renderToday() {
   // tasks
   html += '<div class="card"><div class="section-title"><span class="st-left">✍️ ' + t('today.tasks') + '</span></div>';
   const items = dayItemsHTML(iso);
-  html += items || '<div class="empty">' + (UI.filterCat ? t('filter.none') : t('today.notask')) + '</div>';
+  html += items || '<div class="empty">' + (filtroActivo() ? t('filter.none') : t('today.notask')) + '</div>';
   html += hiddenNoteHTML(dayItemsHTML.hidden);
   html += '<div class="add-row"><input type="text" id="new-task" placeholder="' + t('today.addtask') + '">' +
           '<button class="btn" id="btn-add-task">+</button></div>' +
-          '<div class="add-row">' + catSelectHTML('cat-sel', UI.filterCat || UI.lastCat) +
+          '<div class="add-row">' + catSelectHTML('cat-sel', catPorDefecto()) +
           '<input type="time" id="new-task-time" class="time-inp"></div></div>';
 
   // puntos de la semana: cuánto le falta para su recompensa
@@ -128,16 +128,24 @@ function sortTasks(list) {
 
 // ---------- FILTRO POR CATEGORÍA (Hoy / Semana / Mes) ----------
 // Para enfocarse en un área a la vez sin que distraiga el resto del día.
+function filtroActivo() { return (UI.filterCats || []).length > 0; }
+// al agregar algo, preseleccionar la categoria solo si el filtro apunta a UNA
+function catPorDefecto() {
+  const f = UI.filterCats || [];
+  return f.length === 1 ? f[0] : UI.lastCat;
+}
+
 function passesFilter(o) {
-  return !UI.filterCat || o.cat === UI.filterCat;
+  const f = UI.filterCats || [];
+  return !f.length || f.indexOf(o.cat) >= 0;
 }
 
 function filterBarHTML() {
   if (!(DB.categories || []).length) return '';
   let html = '<div class="goal-cat-tabs filter-bar">' +
-    '<button class="chip' + (!UI.filterCat ? ' on' : '') + '" data-fcat="">' + t('filter.all') + '</button>';
+    '<button class="chip' + (!(UI.filterCats || []).length ? ' on' : '') + '" data-fcat="">' + t('filter.all') + '</button>';
   DB.categories.forEach(c => {
-    const on = UI.filterCat === c.id;
+    const on = (UI.filterCats || []).indexOf(c.id) >= 0;
     html += '<button class="chip' + (on ? ' on' : '') + '" data-fcat="' + c.id + '"' +
       (on ? ' style="background:' + c.color + '33;border-color:' + c.color + ';color:' + darker(c.color) + '"' : '') +
       '>' + esc(c.name) + '</button>';
@@ -152,7 +160,14 @@ function hiddenNoteHTML(n) {
 
 function bindFilterBar(root) {
   root.querySelectorAll('[data-fcat]').forEach(b => b.onclick = () => {
-    UI.filterCat = b.dataset.fcat;
+    // varias a la vez: cada toque suma o quita; "todo" limpia
+    const id = b.dataset.fcat;
+    const f = UI.filterCats || (UI.filterCats = []);
+    if (!id) UI.filterCats = [];
+    else {
+      const i = f.indexOf(id);
+      if (i >= 0) f.splice(i, 1); else f.push(id);
+    }
     render();
   });
 }
@@ -177,12 +192,12 @@ function inboxCardHTML() {
         '<button class="tk-del inbox-del">✕</button></div>';
     }).join('') + '</div>';
   } else {
-    html += '<div class="empty">' + (UI.filterCat && todos.length ? t('filter.none') : t('inbox.empty')) + '</div>';
+    html += '<div class="empty">' + (filtroActivo() && todos.length ? t('filter.none') : t('inbox.empty')) + '</div>';
   }
   html += hiddenNoteHTML(ocultos);
   html += '<div class="add-row"><input type="text" class="inbox-new" placeholder="' + t('inbox.ph') + '">' +
     '<button class="btn inbox-add">+</button></div>' +
-    '<div class="add-row">' + catSelectHTML('inbox-cat', UI.filterCat || UI.lastCat) + '</div></div>';
+    '<div class="add-row">' + catSelectHTML('inbox-cat', catPorDefecto()) + '</div></div>';
   return html;
 }
 
@@ -266,13 +281,13 @@ function traficoCardHTML(ws, opts) {
       pend.map(o => traficoRowHTML(ws, o.x, o.n, o.n === 1, o.n === pendTodas.length)).join('') +
       hechos.map(o => traficoRowHTML(ws, o.x, 0)).join('') + '</div>';
   } else {
-    html += '<div class="empty">' + (UI.filterCat && todos.length ? t('filter.none') : t('trafico.empty')) + '</div>';
+    html += '<div class="empty">' + (filtroActivo() && todos.length ? t('filter.none') : t('trafico.empty')) + '</div>';
   }
   html += hiddenNoteHTML(ocultos);
 
   html += '<div class="add-row"><input type="text" class="tf-new" data-tf="' + ws + '" placeholder="' + esc(t('trafico.ph')) + '">' +
     '<button class="btn tf-add" data-tf="' + ws + '">+</button></div>' +
-    '<div class="add-row">' + catSelectHTML('tf-cat', UI.filterCat || UI.lastCat).replace('<select', '<select data-tf="' + ws + '"') + '</div></div>';
+    '<div class="add-row">' + catSelectHTML('tf-cat', catPorDefecto()).replace('<select', '<select data-tf="' + ws + '"') + '</div></div>';
   return html;
 }
 
@@ -578,7 +593,7 @@ function renderWeek() {
     html += hiddenNoteHTML(dayItemsHTML.hidden);
     html += '<div class="add-row"><input type="text" class="wk-new" data-date="' + iso + '" placeholder="' + t('week.addtask') + '">' +
       '<button class="btn small wk-add" data-date="' + iso + '">+</button></div>' +
-      '<div class="add-row">' + catSelectHTML('wk-cat', UI.filterCat || UI.lastCat).replace('<select', '<select data-date="' + iso + '"') +
+      '<div class="add-row">' + catSelectHTML('wk-cat', catPorDefecto()).replace('<select', '<select data-date="' + iso + '"') +
       '<input type="time" class="time-inp wk-time" data-date="' + iso + '"></div></div>';
   }
   // pendientes sin fecha: aquí es donde tiene sentido repartirlos en la semana
@@ -723,7 +738,10 @@ function renderMonth() {
   const mesTotal = monthItems.length;
   const monthVis = monthItems.filter(it => passesFilter(it.obj));
   const mesOcultos = mesTotal - monthVis.length;
-  html += monthVis.length ? monthVis.map(it => it.kind === 'ev'
+  // La lista del mes era un chorizo de 100+ filas en orden de fecha. Agrupada
+  // por categoria se puede leer: cada grupo con su nombre, su color y cuantas
+  // van hechas. Dentro de cada grupo se mantiene el orden por fecha.
+  const filaMes = it => it.kind === 'ev'
     ? '<div class="task ev-row' + (it.obj.done ? ' done' : '') + '" data-evrow="' + it.obj.id + '"' +
       ' style="border-left:4px solid ' + EV_COLORS[it.obj.type] + ';padding-left:8px;margin-left:-4px">' +
       '<button class="tk-check ev-check">' + (it.obj.done ? '✓' : '') + '</button>' +
@@ -731,8 +749,39 @@ function renderMonth() {
       '<span class="tk-main ev-title"><span class="tk-title">' + EV_ICONS[it.obj.type] + ' ' + esc(it.obj.title) + '</span>' + metaLineHTML(it.obj) + '</span>' +
       '<button class="tk-move ev-edit">✏️</button>' +
       '<button class="tk-del" data-ev="' + it.obj.id + '">✕</button></div>'
-    : monthTaskRowHTML(it.date, it.obj)).join('')
-    : '<div class="empty">' + (UI.filterCat && mesTotal ? t('filter.none') : t('month.noitems')) + '</div>';
+    : monthTaskRowHTML(it.date, it.obj);
+
+  if (monthVis.length) {
+    const grupos = [];
+    const porId = {};
+    const meter = (id, nombre, color) => {
+      if (!porId[id]) { porId[id] = { id: id, nombre: nombre, color: color, items: [] }; grupos.push(porId[id]); }
+      return porId[id];
+    };
+    (DB.categories || []).forEach(c => { porId[c.id] = null; });   // conserva su orden
+    monthVis.forEach(it => {
+      if (it.kind === 'ev') { meter('_ev', t('month.events'), EV_COLORS.event).items.push(it); return; }
+      const c = catById(it.obj.cat);
+      if (c) meter(c.id, c.name, c.color).items.push(it);
+      else meter('_sin', t('cat.none'), null).items.push(it);
+    });
+    // el orden de la app manda; los eventos y lo sin categoria, al final
+    const peso = g => (g.id === '_ev' ? 2 : g.id === '_sin' ? 3 : 1);
+    const idx = {};
+    (DB.categories || []).forEach((c, i) => { idx[c.id] = i; });
+    grupos.sort((a, b) => (peso(a) - peso(b)) || ((idx[a.id] === undefined ? 99 : idx[a.id]) - (idx[b.id] === undefined ? 99 : idx[b.id])));
+
+    html += grupos.map(g => {
+      const hechas = g.items.filter(x => x.obj.done).length;
+      return '<div class="m-group"><div class="m-group-head">' +
+        (g.color ? '<span class="an-dot" style="background:' + g.color + '"></span>' : '') +
+        '<span class="m-group-name">' + esc(g.nombre) + '</span>' +
+        '<span class="m-group-n">' + hechas + '/' + g.items.length + '</span></div>' +
+        g.items.map(filaMes).join('') + '</div>';
+    }).join('');
+  } else {
+    html += '<div class="empty">' + (filtroActivo() && mesTotal ? t('filter.none') : t('month.noitems')) + '</div>';
+  }
   html += hiddenNoteHTML(mesOcultos);
   html += '</div>';
 
@@ -1048,7 +1097,7 @@ function renderInsights() {
 function renderTrackers() {
   const trk = UI.trk;
   // sin barra deslizable: los botones se acomodan en varias filas y se ven todos
-  let html = '<h1 class="page-title">trackers</h1><div class="goal-cat-tabs wrap">';
+  let html = '<h1 class="page-title">trackers</h1><div class="goal-cat-tabs">';
   TRACKER_LIST.forEach(k => {
     html += '<button class="chip' + (k === trk ? ' on' : '') + '" data-seltrk="' + k + '"' +
       (k === trk ? ' style="background:var(--teal);color:#fff;border-color:var(--teal)"' : '') + '>' + t('trk.' + k).replace(' tracker', '') + '</button>';

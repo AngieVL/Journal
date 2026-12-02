@@ -1,5 +1,5 @@
 // ===== App shell: navigation, modal, settings =====
-const APP_VERSION = '48'; // debe coincidir con ?v= de index.html y sw.js
+const APP_VERSION = '49'; // debe coincidir con ?v= de index.html y sw.js
 loadDB();
 
 // ---- theme & accent ----
@@ -25,7 +25,7 @@ const UI = {
   goalYear: curYear(),
   goalCat: 'all',
   goalsDone: false,   // ver o no las metas ya cumplidas
-  filterCat: ''   // filtro por categoría en Hoy/Semana/Mes ('' = ver todo)
+  filterCats: []  // categorías visibles en Hoy/Semana/Mes (vacío = ver todo)
 };
 
 function render() {
