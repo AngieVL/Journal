@@ -882,7 +882,7 @@ function openEventModal(dateIso, evId) {
   const def = (editing && editing.date) || dateIso || dateISO(new Date(UI.month.y, UI.month.m, 1));
   // al tocar un día del calendario: si ya tiene eventos, se listan para elegir cuál editar
   const dayEvs = (!editing && dateIso) ? DB.events.filter(e => e.date === dateIso) : [];
-  let html = '<div class="modal-title">' + (editing ? '✏️ ' + t('ev.edit') : t('ev.new')) +
+  let html = '<div class="modal-title">' + (editing ? '✏️ ' + t('ev.edit') : t('ev.newitem')) +
     (dateIso && !editing ? ' · ' + fmtDate(dateIso) : '') + '<button class="icon-btn" id="md-x">✕</button></div>';
   if (dayEvs.length) {
     html += dayEvs.map(e => '<div class="ev-item" data-mdopen="' + e.id + '" style="cursor:pointer">' +
@@ -890,14 +890,24 @@ function openEventModal(dateIso, evId) {
       '<span style="flex:1">' + (e.done ? '✓ ' : '') + esc(e.title) + (e.time ? ' · ' + e.time : '') + '</span>' +
       '<span class="muted">✏️</span></div>').join('');
   }
+  // Todo lo que anotaba en Mes nacia como evento. El evento es para lo
+  // especial (una salida, algo que programa con tiempo); lo del dia a dia es
+  // una tarea normal. Al crear se elige, y por defecto es TAREA.
+  if (!editing) {
+    html += '<div class="kind-pick">' +
+      '<button class="chip on" id="k-task">✍️ ' + t('ev.astask') + '</button>' +
+      '<button class="chip" id="k-ev">📌 ' + t('ev.asevent') + '</button></div>';
+  }
   html += '<label class="fld">' + t('ev.title') + '</label><input type="text" id="ev-title" value="' + (editing ? esc(editing.title) : '') + '">' +
     '<label class="fld">' + t('ev.date') + '</label><input type="date" id="ev-date" value="' + def + '">' +
     '<label class="fld">🕐 ' + t('task.time') + '</label><input type="time" id="ev-time" value="' + (editing && editing.time ? editing.time : '') + '">' +
+    '<div id="k-task-blk"' + (editing ? ' hidden' : '') + '><label class="fld">🎨 ' + t('cat.category') + '</label>' +
+    catSelectHTML('ev-cat', catPorDefecto()) + '</div>' +
     detailsHTML('ev-place', 'ev-notes', editing || {}) +
-    '<label class="fld">' + t('ev.type') + '</label><select id="ev-type">' +
+    '<div id="k-ev-blk"' + (editing ? '' : ' hidden') + '><label class="fld">' + t('ev.type') + '</label><select id="ev-type">' +
     ['event', 'holiday', 'highlight'].map(k =>
       '<option value="' + k + '"' + (editing && editing.type === k ? ' selected' : '') + '>' + t('ev.' + k) + '</option>').join('') +
-    '</select>' +
+    '</select></div>' +
     '<div class="modal-actions">' +
     (editing ? '<button class="btn danger" id="ev-delete">🗑</button>' : '') +
     '<button class="btn secondary" id="md-cancel">' + t('common.cancel') + '</button>' +
@@ -906,6 +916,17 @@ function openEventModal(dateIso, evId) {
   const md = document.getElementById('modal-card');
   md.querySelector('#md-x').onclick = md.querySelector('#md-cancel').onclick = closeModal;
   md.querySelectorAll('[data-mdopen]').forEach(el => el.onclick = () => openEventModal(dateIso, el.dataset.mdopen));
+  const bTask = md.querySelector('#k-task'), bEv = md.querySelector('#k-ev');
+  const esEvento = () => !!(bEv && bEv.classList.contains('on'));
+  if (bTask) {
+    const pick = (ev) => {
+      bEv.classList.toggle('on', ev); bTask.classList.toggle('on', !ev);
+      md.querySelector('#k-ev-blk').hidden = !ev;
+      md.querySelector('#k-task-blk').hidden = ev;
+    };
+    bTask.onclick = () => pick(false);
+    bEv.onclick = () => pick(true);
+  }
   if (editing) md.querySelector('#ev-delete').onclick = () => {
     tomb('ev:' + editing.id);
     DB.events = DB.events.filter(x => x.id !== editing.id);
@@ -915,15 +936,30 @@ function openEventModal(dateIso, evId) {
     const title = md.querySelector('#ev-title').value.trim();
     if (!title) return;
     const time = md.querySelector('#ev-time').value;
+    const fecha = md.querySelector('#ev-date').value;
+    const lugar = md.querySelector('#ev-place').value.trim();
+    const notas = md.querySelector('#ev-notes').value.trim();
+
+    // tarea normal: va al dia, como cualquier otra
+    if (!editing && !esEvento()) {
+      const tk = stamp({ id: uid(), title: title, done: false });
+      if (time) tk.time = time;
+      const cat = md.querySelector('.ev-cat');
+      if (cat && cat.value) { tk.cat = cat.value; UI.lastCat = cat.value; }
+      if (lugar) tk.place = lugar;
+      if (notas) tk.notes = notas;
+      (DB.tasks[fecha] || (DB.tasks[fecha] = [])).push(tk);
+      saveDB(); closeModal(); render(); toast(t('common.saved'));
+      return;
+    }
+
     const ev = editing || { id: uid(), done: false };
     ev.title = title;
-    ev.date = md.querySelector('#ev-date').value;
+    ev.date = fecha;
     ev.type = md.querySelector('#ev-type').value;
     if (time) ev.time = time; else delete ev.time;
-    const evPl = md.querySelector('#ev-place').value.trim();
-    if (evPl) ev.place = evPl; else delete ev.place;
-    const evNt = md.querySelector('#ev-notes').value.trim();
-    if (evNt) ev.notes = evNt; else delete ev.notes;
+    if (lugar) ev.place = lugar; else delete ev.place;
+    if (notas) ev.notes = notas; else delete ev.notes;
     stamp(ev);
     if (!editing) DB.events.push(ev);
     saveDB(); closeModal(); render(); toast(t('common.saved'));
