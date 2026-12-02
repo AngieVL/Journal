@@ -1,20 +1,20 @@
 // Service worker: full offline cache
-const CACHE = 'agenda-v49';
+const CACHE = 'agenda-v51';
 const ASSETS = [
   './',
   './index.html',
-  './app.css?v=49',
-  './js/i18n.js?v=49',
-  './js/store.js?v=49',
-  './js/trackers.js?v=49',
-  './js/views.js?v=49',
-  './js/goals.js?v=49',
-  './js/diasuave.js?v=49',
-  './js/recurring.js?v=49',
-  './js/game.js?v=49',
-  './js/anuario.js?v=49',
-  './js/sync.js?v=49',
-  './js/app.js?v=49',
+  './app.css?v=51',
+  './js/i18n.js?v=51',
+  './js/store.js?v=51',
+  './js/trackers.js?v=51',
+  './js/views.js?v=51',
+  './js/goals.js?v=51',
+  './js/diasuave.js?v=51',
+  './js/recurring.js?v=51',
+  './js/game.js?v=51',
+  './js/anuario.js?v=51',
+  './js/sync.js?v=51',
+  './js/app.js?v=51',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png'

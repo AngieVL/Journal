@@ -511,7 +511,9 @@ svg.spark { width: 100%; height: 120px; }
   }
   #view > .page-title, #view > .subtitle, #view > .wk-nav,
   #view > .goal-cat-tabs, #view > .empty, #view > button.btn,
-  #view > .card.wide { grid-column: 1 / -1; }
+  #view > .card.wide, #view > .m-bar, #view > .filter-hidden,
+  #view > .m-grid { grid-column: 1 / -1; }
+  .m-grid { column-count: 2; column-gap: 22px; }
   #topbar { max-width: 1120px; margin: 0 auto; width: 100%; }
   #topbar-title { font-size: 22px; }
   #tabbar { justify-content: center; gap: 30px; }
@@ -606,12 +608,17 @@ svg.spark { width: 100%; height: 120px; }
 .g-fold { cursor: pointer; }
 .g-fold .muted { letter-spacing: 0; font-size: 12px; }
 
-/* Lista del mes agrupada por categoria */
-.m-group { margin-top: 14px; }
-.m-group:first-of-type { margin-top: 4px; }
+/* Lista del mes: un cuadrito por categoria. En el PC la rejilla de dos
+   columnas de #view los acomoda sola, asi que deja de leerse como un chorizo. */
+.m-bar { margin-top: 14px; }
+/* Columnas, no rejilla: la rejilla alinea por filas, asi que un grupo largo
+   (Personal, 33 tareas) dejaba la otra columna vacia a su lado. Con columnas
+   las tarjetas se empaquetan y se reparten solas. */
+.m-grid > .m-group { margin: 0 0 14px; break-inside: avoid; page-break-inside: avoid; }
+.m-bar .section-title { margin-bottom: 0; }
 .m-group-head {
   display: flex; align-items: center; gap: 7px;
-  padding: 4px 0 6px; border-bottom: 1px solid var(--line); margin-bottom: 2px;
+  padding: 0 0 8px; border-bottom: 1px solid var(--line); margin-bottom: 4px;
 }
 .m-group-name { flex: 1; min-width: 0; font-weight: 700; font-size: 13px; color: var(--ink); }
 .m-group-n {

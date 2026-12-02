@@ -726,8 +726,8 @@ function renderMonth() {
   // events of month
   const mk = y + '-' + String(m + 1).padStart(2, '0');
   const monthEvs = DB.events.filter(e => e.date.startsWith(mk)).sort((a, b) => a.date < b.date ? -1 : 1);
-  html += '<div class="card"><div class="section-title"><span class="st-left">📌 ' + t('month.items') + '</span>' +
-    '<button class="btn small" id="ev-add">+</button></div>';
+  html += '<div class="m-bar"><div class="section-title"><span class="st-left">📌 ' + t('month.items') + '</span>' +
+    '<button class="btn small" id="ev-add">+</button></div></div>';
   // proyección completa del mes: eventos + tareas, en la misma lista
   const monthItems = monthEvs.map(e => ({ date: e.date, time: e.time || '', kind: 'ev', obj: e }));
   Object.keys(DB.tasks).forEach(d => {
@@ -771,19 +771,18 @@ function renderMonth() {
     (DB.categories || []).forEach((c, i) => { idx[c.id] = i; });
     grupos.sort((a, b) => (peso(a) - peso(b)) || ((idx[a.id] === undefined ? 99 : idx[a.id]) - (idx[b.id] === undefined ? 99 : idx[b.id])));
 
-    html += grupos.map(g => {
+    html += '<div class="m-grid">' + grupos.map(g => {
       const hechas = g.items.filter(x => x.obj.done).length;
-      return '<div class="m-group"><div class="m-group-head">' +
+      return '<div class="card m-group"><div class="m-group-head">' +
         (g.color ? '<span class="an-dot" style="background:' + g.color + '"></span>' : '') +
         '<span class="m-group-name">' + esc(g.nombre) + '</span>' +
         '<span class="m-group-n">' + hechas + '/' + g.items.length + '</span></div>' +
         g.items.map(filaMes).join('') + '</div>';
-    }).join('');
+    }).join('') + '</div>';
   } else {
     html += '<div class="empty">' + (filtroActivo() && mesTotal ? t('filter.none') : t('month.noitems')) + '</div>';
   }
   html += hiddenNoteHTML(mesOcultos);
-  html += '</div>';
 
   // highlights
   const hls = DB.highlights[mk] || [];
