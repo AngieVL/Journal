@@ -751,7 +751,7 @@ function renderMonth() {
       '<button class="tk-del" data-ev="' + it.obj.id + '">✕</button></div>'
     : monthTaskRowHTML(it.date, it.obj);
 
-  if (monthVis.length) {
+  {
     const grupos = [];
     const porId = {};
     const meter = (id, nombre, color) => {
@@ -765,22 +765,29 @@ function renderMonth() {
       if (c) meter(c.id, c.name, c.color).items.push(it);
       else meter('_sin', t('cat.none'), null).items.push(it);
     });
+    // si filtra por una categoria que este mes no tiene nada, igual se muestra
+    // su cuadrito: si no, no habria donde agregarle
+    (UI.filterCats || []).forEach(id => {
+      const c = catById(id);
+      if (c && !porId[c.id]) meter(c.id, c.name, c.color);
+    });
     // el orden de la app manda; los eventos y lo sin categoria, al final
     const peso = g => (g.id === '_ev' ? 2 : g.id === '_sin' ? 3 : 1);
     const idx = {};
     (DB.categories || []).forEach((c, i) => { idx[c.id] = i; });
     grupos.sort((a, b) => (peso(a) - peso(b)) || ((idx[a.id] === undefined ? 99 : idx[a.id]) - (idx[b.id] === undefined ? 99 : idx[b.id])));
 
-    html += '<div class="m-grid">' + grupos.map(g => {
+    html += grupos.length ? '<div class="m-grid">' + grupos.map(g => {
       const hechas = g.items.filter(x => x.obj.done).length;
       return '<div class="card m-group"><div class="m-group-head">' +
         (g.color ? '<span class="an-dot" style="background:' + g.color + '"></span>' : '') +
         '<span class="m-group-name">' + esc(g.nombre) + '</span>' +
         '<span class="m-group-n">' + hechas + '/' + g.items.length + '</span></div>' +
-        g.items.map(filaMes).join('') + '</div>';
-    }).join('') + '</div>';
-  } else {
-    html += '<div class="empty">' + (filtroActivo() && mesTotal ? t('filter.none') : t('month.noitems')) + '</div>';
+        (g.items.length ? g.items.map(filaMes).join('') : '<div class="empty">' + t('month.noitems') + '</div>') +
+        (g.id === '_ev' ? '' : mesAddHTML(g.id === '_sin' ? '' : g.id, y, m)) +
+        '</div>';
+    }).join('') + '</div>'
+      : '<div class="empty">' + (filtroActivo() && mesTotal ? t('filter.none') : t('month.noitems')) + '</div>';
   }
   html += hiddenNoteHTML(mesOcultos);
 
@@ -833,8 +840,36 @@ function renderYearOverview(y) {
   return html;
 }
 
+// Agregar directo a una categoria desde su cuadrito del mes. La categoria ya
+// viene puesta (es la del cuadrito); lo unico que hace falta es el dia.
+function mesAddHTML(catId, y, m) {
+  const hoy = todayISO();
+  const mk = y + '-' + String(m + 1).padStart(2, '0');
+  const porDefecto = hoy.startsWith(mk) ? hoy : mk + '-01';
+  return '<div class="add-row m-add"><input type="text" class="m-new" data-mcat="' + catId + '" placeholder="' + t('week.addtask') + '">' +
+    '<button class="btn m-go" data-mcat="' + catId + '">+</button></div>' +
+    '<div class="add-row"><input type="date" class="m-date" data-mcat="' + catId + '" value="' + porDefecto + '">' +
+    '<input type="time" class="time-inp m-time" data-mcat="' + catId + '"></div>';
+}
+
 function bindMonth(root) {
   bindFilterBar(root);
+  const agregarAlMes = (cat) => {
+    const sel = '[data-mcat="' + cat + '"]';
+    const inp = root.querySelector('input.m-new' + sel);
+    const fecha = root.querySelector('input.m-date' + sel);
+    if (!inp || !inp.value.trim() || !fecha || !fecha.value) return;
+    const tk = stamp({ id: uid(), title: inp.value.trim(), done: false });
+    const hr = root.querySelector('input.m-time' + sel);
+    if (hr && hr.value) tk.time = hr.value;
+    if (cat) { tk.cat = cat; UI.lastCat = cat; }
+    (DB.tasks[fecha.value] || (DB.tasks[fecha.value] = [])).push(tk);
+    saveDB(); render();
+  };
+  root.querySelectorAll('.m-go').forEach(b => b.onclick = () => agregarAlMes(b.dataset.mcat));
+  root.querySelectorAll('input.m-new').forEach(i => i.onkeydown = e => {
+    if (e.key === 'Enter') agregarAlMes(i.dataset.mcat);
+  });
   root.querySelector('#mo-prev').onclick = () => {
     if (UI.monthMode === 'year') UI.month.y--;
     else { UI.month.m--; if (UI.month.m < 0) { UI.month.m = 11; UI.month.y--; } }
