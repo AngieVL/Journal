@@ -2,7 +2,21 @@
 const STORE_KEY = 'agenda_db_v1';
 
 const DEFAULT_DB = {
-  settings: { lang: 'es', name: 'Angie' },
+  // Su jornada, editable desde ajustes. El planificador de IA la lee, asi que
+  // cambiar de horario (o empezar a trabajar en otro lado) no obliga a tocar
+  // codigo: se ajusta aqui y el plan se acomoda solo.
+  settings: {
+    lang: 'es', name: 'Angie',
+    jornada: {
+      despierta: '08:00', cierre: '22:00',
+      dias: [1, 2, 3, 4, 5],
+      bloques: [
+        { ini: '12:00', fin: '15:00', que: 'Freelance' },
+        { ini: '16:00', fin: '19:00', que: 'Portafolio' },
+        { ini: '20:00', fin: '22:00', que: 'Rematar' }
+      ]
+    }
+  },
   categories: [
     { id: 'work', name: 'Trabajo', color: '#f5c85c' },
     { id: 'personal', name: 'Personal', color: '#5bc8c0' },
@@ -77,6 +91,10 @@ function loadDB() {
   DB.categories = dedupePorId(DB.categories);
   DB.habits = dedupePorId(DB.habits);
   if (DB.categories.length !== nCat || DB.habits.length !== nHab) saveDB();
+  if (!DB.settings.jornada) {
+    DB.settings.jornada = JSON.parse(JSON.stringify(DEFAULT_DB.settings.jornada));
+    saveDB();
+  }
   migrarTrafico();
   window.DB = DB;
 }
@@ -240,6 +258,17 @@ function dedupePorId(arr) {
     if (!prev || (x.mt || 0) > (prev.mt || 0)) vistos.set(x.id, x);
   });
   return Array.from(vistos.values());
+}
+
+// Resumen legible de la jornada: lo usa el aviso del planificador y el prompt.
+function jornadaTexto() {
+  const j = (DB.settings || {}).jornada;
+  if (!j || !(j.bloques || []).length) return '';
+  const n = t('days.short') || ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+  // days.short empieza en lunes, pero los dias se guardan como en JS (0=domingo)
+  const dias = (j.dias || []).slice().sort().map(d => n[(d + 6) % 7]).join('');
+  const bl = j.bloques.map(b => b.ini + '-' + b.fin + (b.que ? ' ' + b.que : '')).join(' · ');
+  return dias + ' ' + bl;
 }
 
 function saveDB() {

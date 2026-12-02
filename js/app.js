@@ -1,5 +1,5 @@
 // ===== App shell: navigation, modal, settings =====
-const APP_VERSION = '52'; // debe coincidir con ?v= de index.html y sw.js
+const APP_VERSION = '53'; // debe coincidir con ?v= de index.html y sw.js
 loadDB();
 
 // ---- theme & accent ----
@@ -78,7 +78,8 @@ document.getElementById('btn-routines').onclick = openRoutines;
 
 function openPlanner() {
   let html = '<div class="modal-title">✨ ' + t('plan.title') + '<button class="icon-btn" id="md-x">✕</button></div>' +
-    '<div class="muted" style="font-size:13px">' + t('plan.hint') + '</div>' +
+    '<div class="muted" style="font-size:13px">' + t('plan.hint') +
+    (jornadaTexto() ? '<br><b>' + esc(jornadaTexto()) + '</b>' : '') + '</div>' +
     '<textarea id="plan-text" style="min-height:150px;margin-top:10px" placeholder="' + t('plan.ph') + '"></textarea>' +
     '<label class="fld">🗓️ ' + t('plan.horizon') + '</label>' +
     '<select id="plan-days">' +
@@ -156,7 +157,7 @@ async function runPlanner() {
   try {
     const res = await fetch(backendUrl(), {
       method: 'POST', headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ action: 'plan', text, days })
+      body: JSON.stringify({ action: 'plan', text, days, jornada: (DB.settings || {}).jornada })
     });
     out = await res.json();
   } catch (e) { out = null; }
@@ -221,6 +222,28 @@ function openSettings() {
   html += '<div class="set-row"><span>' + t('set.accent') + '</span><div style="display:flex;gap:7px">' +
     ACCENTS.map(c => '<button class="acc-swatch" data-accent="' + c + '" style="width:26px;height:26px;border-radius:50%;background:' + c +
       ';border:2px solid ' + (c === accent ? 'var(--ink)' : 'transparent') + ';cursor:pointer"></button>').join('') + '</div></div>';
+  // Mi jornada: lo que el planificador de IA respeta. Editable aqui para que
+  // cambiar de horario no implique tocar codigo.
+  const j = DB.settings.jornada || (DB.settings.jornada = JSON.parse(JSON.stringify(DEFAULT_DB.settings.jornada)));
+  const corto = t('days.short');
+  html += '<label class="fld">🗓️ ' + t('set.schedule') + '</label>' +
+    '<div class="muted" style="font-size:12px">' + t('set.schedulehint') + '</div>';
+  html += '<div class="set-row"><span>' + t('set.wake') + '</span>' +
+    '<input type="time" id="j-wake" value="' + (j.despierta || '') + '" style="width:130px"></div>';
+  html += '<div class="set-row"><span>' + t('set.close') + '</span>' +
+    '<input type="time" id="j-close" value="' + (j.cierre || '') + '" style="width:130px"></div>';
+  html += '<div class="goal-cat-tabs">' + [1, 2, 3, 4, 5, 6, 0].map(d =>
+    '<button class="chip' + ((j.dias || []).indexOf(d) >= 0 ? ' on' : '') + '" data-jday="' + d + '">' +
+    corto[(d + 6) % 7] + '</button>').join('') + '</div>';
+  (j.bloques || []).forEach((b, i) => {
+    html += '<div class="set-row j-blk" style="gap:6px">' +
+      '<input type="time" value="' + b.ini + '" data-jini="' + i + '" style="width:104px">' +
+      '<input type="time" value="' + b.fin + '" data-jfin="' + i + '" style="width:104px">' +
+      '<input type="text" value="' + esc(b.que || '') + '" data-jque="' + i + '" placeholder="' + t('set.blockwhat') + '" style="flex:1;min-width:0">' +
+      '<button class="tk-del" data-jdel="' + i + '">✕</button></div>';
+  });
+  html += '<button class="btn secondary small" id="j-add" style="width:100%">+ ' + t('set.addblock') + '</button>';
+
   html += '<label class="fld">🎨 ' + t('set.cats') + '</label><div class="muted" style="font-size:12px">' + t('set.catshint') + '</div>';
   (DB.categories || []).forEach(c => {
     html += '<div class="set-row" style="gap:8px">' +
@@ -294,6 +317,30 @@ function openSettings() {
     (DB.categories || (DB.categories = [])).push(stamp({ id: uid(), name: inp.value.trim(), color: catColors[DB.categories.length % catColors.length] }));
     saveDB(); render(); openSettings();
   };
+  // jornada
+  const jj = DB.settings.jornada;
+  const guardarJornada = () => { stamp(DB.settings); saveDB(); openSettings(); };
+  const jw = md.querySelector('#j-wake'), jc = md.querySelector('#j-close');
+  if (jw) jw.onchange = () => { jj.despierta = jw.value; guardarJornada(); };
+  if (jc) jc.onchange = () => { jj.cierre = jc.value; guardarJornada(); };
+  md.querySelectorAll('[data-jday]').forEach(b => b.onclick = () => {
+    const d = Number(b.dataset.jday);
+    jj.dias = jj.dias || [];
+    const i = jj.dias.indexOf(d);
+    if (i >= 0) jj.dias.splice(i, 1); else jj.dias.push(d);
+    guardarJornada();
+  });
+  md.querySelectorAll('[data-jini]').forEach(el => el.onchange = () => { jj.bloques[el.dataset.jini].ini = el.value; guardarJornada(); });
+  md.querySelectorAll('[data-jfin]').forEach(el => el.onchange = () => { jj.bloques[el.dataset.jfin].fin = el.value; guardarJornada(); });
+  md.querySelectorAll('[data-jque]').forEach(el => el.onchange = () => { jj.bloques[el.dataset.jque].que = el.value.trim(); guardarJornada(); });
+  md.querySelectorAll('[data-jdel]').forEach(b => b.onclick = () => { jj.bloques.splice(Number(b.dataset.jdel), 1); guardarJornada(); });
+  const jadd = md.querySelector('#j-add');
+  if (jadd) jadd.onclick = () => {
+    jj.bloques = jj.bloques || [];
+    jj.bloques.push({ ini: '09:00', fin: '12:00', que: '' });
+    guardarJornada();
+  };
+
   const syncNow = md.querySelector('#btn-sync-now');
   if (syncNow) syncNow.onclick = async () => {
     syncNow.textContent = '⏳';
