@@ -525,3 +525,69 @@ svg.spark { width: 100%; height: 120px; }
 .muted { color: var(--ink-soft); font-size: 13px; }
 .mt8 { margin-top: 8px; } .mt16 { margin-top: 16px; }
 .empty { text-align: center; color: var(--ink-soft); font-size: 14px; padding: 18px 8px; }
+
+/* ===== Anuario =====
+   Rampa de un solo tono, validada con el script del skill de dataviz en claro
+   y en oscuro (lightness monotona, saltos >= 0.06, extremo claro >= 2:1).
+   Los colores de categoria NO se usan como relleno de grafico: solo como
+   puntito de identidad al lado del nombre. */
+
+/* fichas de dato */
+.an-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; background: var(--line); }
+.an-tile { background: var(--paper-2); padding: 14px 10px; text-align: center; }
+.an-num { font-size: 30px; font-weight: 800; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+.an-lbl { font-size: 11px; letter-spacing: 1px; text-transform: lowercase; color: var(--ink-soft); margin-top: 4px; }
+.an-foot { font-size: 11px; color: var(--ink-soft); margin-top: 2px; }
+.an-of { font-size: .62em; font-weight: 600; color: var(--ink-soft); }
+.an-sub { font-size: 11px; letter-spacing: 0; color: var(--ink-soft); font-weight: 600; }
+
+/* anillo: una sola razon contra su limite */
+.an-split { display: flex; gap: 14px; align-items: center; }
+.an-split-r { flex: 1; min-width: 0; }
+.an-ring { width: 108px; flex: 0 0 108px; text-align: center; }
+.an-ring svg { width: 100%; height: auto; display: block; }
+.an-ring-n { font-size: 26px; font-weight: 800; text-anchor: middle; fill: var(--ink); }
+.an-ring-s { font-size: 13px; text-anchor: middle; fill: var(--ink-soft); }
+
+/* lista de medidores: barras alineadas, comparables entre si */
+.an-meters { margin-top: 2px; }
+.an-meter { padding: 6px 0; }
+.an-meter-top { display: flex; align-items: center; gap: 7px; font-size: 13px; margin-bottom: 5px; }
+.an-meter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.an-meter-val { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.an-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+.an-track { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; min-width: 12%; }
+.an-fill { height: 100%; border-radius: 999px; }
+.an-note { font-size: 12px; color: var(--ink-soft); margin-top: 8px; }
+
+/* columnas por mes */
+.an-cols { display: flex; align-items: flex-end; gap: 2px; height: 118px; margin: 10px 0 2px; }
+.an-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+.an-colval {
+  font-size: 9.5px; font-weight: 700; text-align: center; color: var(--ink-soft);
+  height: 13px; line-height: 13px; white-space: nowrap;
+}
+.an-colbar { border-radius: 4px 4px 0 0; min-height: 3px; }
+.an-colm { font-size: 9px; text-align: center; color: var(--ink-soft); padding-top: 3px; }
+.an-col.is-max .an-colval, .an-col.is-max .an-colm { color: var(--ink); font-weight: 800; }
+.an-hab { padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.an-hab:last-child { border-bottom: none; }
+
+@media (min-width: 720px) {
+  .an-tiles { grid-template-columns: repeat(4, 1fr); }
+  .an-cols { height: 150px; }
+  .an-ring { width: 136px; flex: 0 0 136px; }
+}
+
+/* linea de promedios */
+.an-linewrap { margin: 6px 0 2px; }
+.an-line { width: 100%; height: 96px; display: block; overflow: visible; }
+.an-xaxis { display: flex; margin-top: 3px; }
+.an-xaxis > span {
+  flex: 1; min-width: 0; text-align: center; font-size: 9px; color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.an-xaxis > span.is-key { color: var(--ink); font-weight: 800; }
+.an-xvals { margin: 0 0 1px; }
+.an-xvals > span { font-size: 9.5px; font-weight: 700; color: var(--ink); height: 12px; }
+@media (min-width: 720px) { .an-line { height: 130px; } }

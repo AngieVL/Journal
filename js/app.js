@@ -1,5 +1,5 @@
 // ===== App shell: navigation, modal, settings =====
-const APP_VERSION = '44'; // debe coincidir con ?v= de index.html y sw.js
+const APP_VERSION = '46'; // debe coincidir con ?v= de index.html y sw.js
 loadDB();
 
 // ---- theme & accent ----
@@ -20,6 +20,7 @@ const UI = {
   monthMode: 'month',
   trk: 'mood',
   trkYear: curYear(),
+  anuYear: curYear(),
   habitMonth: { y: new Date().getFullYear(), m: new Date().getMonth() },
   goalYear: curYear(),
   goalCat: 'all',

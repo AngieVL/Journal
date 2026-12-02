@@ -883,7 +883,7 @@ function openEventModal(dateIso, evId) {
 }
 
 // ---------- TRACKERS ----------
-const TRACKER_LIST = ['resumen', 'insights', 'mood', 'productivity', 'sleep', 'health', 'period', 'gym', 'habits', 'body'];
+const TRACKER_LIST = ['anuario', 'resumen', 'insights', 'mood', 'productivity', 'sleep', 'health', 'period', 'gym', 'habits', 'body'];
 
 // ---------- INSIGHTS: correlaciones con sus datos reales ----------
 const INS_MP = { fantastic: 5, great: 4, okay: 3, down: 2, sad: 1 };
@@ -1055,6 +1055,7 @@ function renderTrackers() {
   });
   html += '</div>';
 
+  if (trk === 'anuario') return html + renderAnuario();
   if (trk === 'resumen') return html + renderOverview();
   if (trk === 'insights') return html + renderInsights();
   if (trk === 'habits') return html + renderHabitTracker();
@@ -1198,6 +1199,7 @@ function sparkline(pts) {
 
 function bindTrackers(root) {
   root.querySelectorAll('[data-seltrk]').forEach(btn => btn.onclick = () => { UI.trk = btn.dataset.seltrk; render(); });
+  bindAnuario(root);
   const yp = root.querySelector('#ty-prev'), yn = root.querySelector('#ty-next');
   if (yp) yp.onclick = () => { UI.trkYear--; render(); };
   if (yn) yn.onclick = () => { UI.trkYear++; render(); };
