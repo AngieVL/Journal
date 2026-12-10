@@ -63,7 +63,9 @@ function renderBadDay() {
   const tk = DB.badDay.taskId ? (DB.tasks[iso] || []).find(x => x.id === DB.badDay.taskId) : null;
 
   let html = '<h1 class="page-title">' + days[d.getDay()] + ' ' + d.getDate() + '</h1>' +
-    '<div class="subtitle">' + months[d.getMonth()] + ' ' + d.getFullYear() + ' · 🌧️ ' + t('bad.mode') + '</div>';
+    '<div class="subtitle">' + months[d.getMonth()] + ' ' + d.getFullYear() + ' · 🌧️ ' + t('bad.mode') + '</div>' +
+    // un cumpleaños importa aunque el día esté gris: olvidarlo pesaría más
+    fechasLineaHTML(iso);
 
   html += '<div class="card bad-card">';
   if (tk) {

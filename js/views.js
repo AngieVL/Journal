@@ -8,6 +8,7 @@ function renderToday() {
   const days = t('days.long'), months = t('months');
   let html = '<h1 class="page-title">' + days[d.getDay()] + ' ' + d.getDate() + '</h1>' +
     '<div class="subtitle">' + months[d.getMonth()] + ' ' + d.getFullYear() + '</div>' +
+    fechasLineaHTML(iso) +
     filterBarHTML();
 
   // tasks
@@ -588,7 +589,8 @@ function renderWeek() {
     const iso = addDays(ws, i);
     const d = fromISO(iso);
     html += '<div class="card wk-day' + (iso === today ? ' today-col' : '') + '">' +
-      '<div class="wd-head"><span>' + days[d.getDay()] + ' ' + d.getDate() + (iso === today ? ' · ' + t('common.today') : '') + '</span></div>';
+      '<div class="wd-head"><span>' + days[d.getDay()] + ' ' + d.getDate() + (iso === today ? ' · ' + t('common.today') : '') + '</span></div>' +
+      fechasLineaHTML(iso, { chica: true });
     html += dayItemsHTML(iso);
     html += hiddenNoteHTML(dayItemsHTML.hidden);
     html += '<div class="add-row"><input type="text" class="wk-new" data-date="' + iso + '" placeholder="' + t('week.addtask') + '">' +

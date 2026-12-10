@@ -93,6 +93,17 @@ function fechasDelDia(iso) {
   return fechasDelMes(y, Number(iso.slice(5, 7)) - 1).filter(x => x.date === iso);
 }
 
+// Tira compacta con lo especial de un dia. Se usa en Hoy y en Semana para no
+// tener que entrar al mes: si un dia no tiene nada, no ocupa espacio.
+function fechasLineaHTML(iso, opts) {
+  const lista = fechasDelDia(iso);
+  if (!lista.length) return '';
+  opts = opts || {};
+  return '<div class="fx-strip' + (opts.chica ? ' chica' : '') + '">' +
+    lista.map(x => '<span class="fx-chip' + (x.tipo === 'festivo' ? ' is-fest' : '') + '">' +
+      fxMarca(x.tipo) + esc(x.titulo) + '</span>').join('') + '</div>';
+}
+
 // ---------- tarjeta del mes ----------
 // La tarjeta del mes solo MUESTRA lo que cae ese mes. Para anotar no hay que
 // ir mes por mes: el lapiz abre el gestor con todas juntas.
