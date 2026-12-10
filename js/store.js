@@ -41,6 +41,7 @@ const DEFAULT_DB = {
   badDay: null,        // modo día suave: {date:'YYYY-MM-DD', taskId:'id'|null}
   weekNotes: {},       // 'N'+lunes: 'text'  (viejo tráfico de texto libre; se migra a trafico)
   trafico: {},         // 'N'+lunes: [{id,title,done,cat,mt}] en orden de prioridad (1 = más importante)
+  anual: [],           // fechas que se repiten cada año: {id, md:'MM-DD', title, tipo}
   events: [],          // {id, date:'YYYY-MM-DD', title, type:'event'|'holiday'|'highlight'}
   highlights: {},      // 'YYYY-MM': [{id,text}]
   goals: [],           // {id, year, category, title, done, target, tracker, count, milestones:[{id,quarter,title,done,steps:[{id,title,done}]}]}

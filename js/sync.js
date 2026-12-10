@@ -339,6 +339,7 @@ function mergeRemote(r) {
   DB.inbox = mergeById(DB.inbox || [], r.inbox, 'inbox:');
   DB.recurring = mergeById(DB.recurring || [], r.recurring, 'rec:');
   DB.events = mergeById(DB.events || [], r.events, 'ev:');
+  DB.anual = mergeById(DB.anual || [], r.anual, 'fx:');
   DB.body = mergeById(DB.body || [], r.body, 'body:');
 
   // tipos de medida personalizados: unión por key

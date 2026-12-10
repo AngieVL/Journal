@@ -712,8 +712,13 @@ function renderMonth() {
       if (cellIdx < first || day > dim) { html += '<td class="other"></td>'; continue; }
       const iso = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
       const evs = DB.events.filter(e => e.date === iso);
-      html += '<td data-date="' + iso + '" class="' + (iso === today ? 'today' : '') + '"><span class="dnum">' + day + '</span>' +
-        '<div class="dots">' + evs.map(e => '<span class="ev-dot" style="background:' + EV_COLORS[e.type] + '"></span>').join('') + '</div></td>';
+      const fx = fechasDelDia(iso);
+      const esFestivo = fx.some(x => x.tipo === 'festivo');
+      html += '<td data-date="' + iso + '" class="' + (iso === today ? 'today' : '') + (esFestivo ? ' festivo' : '') + '"' +
+        (fx.length ? ' title="' + esc(fx.map(x => x.titulo).join(' · ')) + '"' : '') + '>' +
+        '<span class="dnum">' + day + '</span>' +
+        '<div class="dots">' + evs.map(e => '<span class="ev-dot" style="background:' + EV_COLORS[e.type] + '"></span>').join('') +
+        fx.map(x => fxMarca(x.tipo)).join('') + '</div></td>';
       day++;
     }
     html += '</tr>';
@@ -721,7 +726,8 @@ function renderMonth() {
   html += '</table><div class="legend mt8">' +
     '<div class="lg"><span class="dot" style="background:' + EV_COLORS.event + '"></span>' + t('ev.event') + '</div>' +
     '<div class="lg"><span class="dot" style="background:' + EV_COLORS.holiday + '"></span>' + t('ev.holiday') + '</div>' +
-    '<div class="lg"><span class="dot" style="background:' + EV_COLORS.highlight + '"></span>' + t('ev.highlight') + '</div></div></div>';
+    (festivosActivos() ? '<div class="lg"><span class="fx-pt"></span> ' + t('fx.co') + '</div>' : '') +
+    '</div></div>';
 
   // events of month
   const mk = y + '-' + String(m + 1).padStart(2, '0');
@@ -791,6 +797,8 @@ function renderMonth() {
   }
   html += hiddenNoteHTML(mesOcultos);
 
+  html += fechasCardHTML(y, m);
+
   // highlights
   const hls = DB.highlights[mk] || [];
   html += '<div class="card"><div class="section-title"><span class="st-left">🌟 ' + t('month.highlights') + '</span></div>';
@@ -854,6 +862,7 @@ function mesAddHTML(catId, y, m) {
 
 function bindMonth(root) {
   bindFilterBar(root);
+  bindFechas(root);
   const agregarAlMes = (cat) => {
     const sel = '[data-mcat="' + cat + '"]';
     const inp = root.querySelector('input.m-new' + sel);
@@ -940,7 +949,7 @@ function openEventModal(dateIso, evId) {
     catSelectHTML('ev-cat', catPorDefecto()) + '</div>' +
     detailsHTML('ev-place', 'ev-notes', editing || {}) +
     '<div id="k-ev-blk"' + (editing ? '' : ' hidden') + '><label class="fld">' + t('ev.type') + '</label><select id="ev-type">' +
-    ['event', 'holiday', 'highlight'].map(k =>
+    ['event', 'holiday'].map(k =>
       '<option value="' + k + '"' + (editing && editing.type === k ? ' selected' : '') + '>' + t('ev.' + k) + '</option>').join('') +
     '</select></div>' +
     '<div class="modal-actions">' +
