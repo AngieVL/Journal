@@ -94,51 +94,104 @@ function fechasDelDia(iso) {
 }
 
 // ---------- tarjeta del mes ----------
+// La tarjeta del mes solo MUESTRA lo que cae ese mes. Para anotar no hay que
+// ir mes por mes: el lapiz abre el gestor con todas juntas.
 function fechasCardHTML(y, m) {
   const lista = fechasDelMes(y, m);
   let html = '<div class="card"><div class="section-title"><span class="st-left">📅 ' + t('fx.title') + '</span>' +
-    '<span class="an-sub">' + (festivosActivos() ? t('fx.withco') : '') + '</span></div>';
+    '<button class="btn secondary small" id="fx-manage">' + t('fx.manage') + ' ›</button></div>';
   if (lista.length) {
     html += '<div class="fx-list">' + lista.map(x =>
       '<div class="fx-row' + (x.tipo === 'festivo' ? ' is-fest' : '') + '">' +
       fxMarca(x.tipo) +
       '<span class="fx-day">' + Number(x.date.slice(8)) + '</span>' +
-      '<span class="fx-name">' + esc(x.titulo) + '</span>' +
-      (x.id ? '<button class="tk-del fx-del" data-fxdel="' + x.id + '">✕</button>' : '') +
-      '</div>').join('') + '</div>';
+      '<span class="fx-name">' + esc(x.titulo) + '</span></div>').join('') + '</div>';
   } else {
     html += '<div class="empty">' + t('fx.empty') + '</div>';
   }
-  // agregar una propia: queda guardada para TODOS los años
-  html += '<div class="add-row"><input type="text" id="fx-new" placeholder="' + t('fx.ph') + '">' +
-    '<button class="btn" id="fx-add">+</button></div>' +
-    '<div class="add-row"><input type="date" id="fx-date" value="' + y + '-' + String(m + 1).padStart(2, '0') + '-01">' +
-    '<select id="fx-kind">' +
-    ['cumple', 'aniversario', 'otro'].map(k =>
-      '<option value="' + k + '">' + FECHA_ICONO[k] + ' ' + t('fx.' + k) + '</option>').join('') +
-    '</select></div>' +
-    '<div class="an-note">' + t('fx.hint') + '</div></div>';
+  html += '</div>';
   return html;
 }
 
-function bindFechas(root) {
+// ---------- el gestor: TODAS las fechas en una sola pantalla ----------
+const FX_MESES_N = 12;
+function fechasModalHTML() {
+  const propias = (DB.anual || []).slice().sort((a, b) => (a.md < b.md ? -1 : 1));
+  const meses = t('months');
+  let html = '<div class="modal-title">📅 ' + t('fx.managetitle') + '<button class="icon-btn" id="md-x">✕</button></div>' +
+    '<div class="muted" style="font-size:12.5px">' + t('fx.hint') + '</div>';
+
+  // agregar arriba: lo primero que se ve es como anotar una nueva
+  html += '<div class="add-row" style="margin-top:12px"><input type="text" id="fx-new" placeholder="' + t('fx.ph') + '">' +
+    '<button class="btn" id="fx-add">+</button></div>' +
+    '<div class="add-row"><select id="fx-mes">' +
+    meses.map((n, i) => '<option value="' + (i + 1) + '">' + n + '</option>').join('') +
+    '</select><select id="fx-dia">' +
+    Array.from({ length: 31 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('') +
+    '</select><select id="fx-kind">' +
+    ['cumple', 'aniversario', 'otro'].map(k =>
+      '<option value="' + k + '">' + FECHA_ICONO[k] + ' ' + t('fx.' + k) + '</option>').join('') +
+    '</select></div>';
+
+  if (!propias.length) {
+    html += '<div class="empty">' + t('fx.none') + '</div>';
+  } else {
+    let mesActual = '';
+    html += '<div class="fx-manage">';
+    propias.forEach(a => {
+      const mm = a.md.slice(0, 2);
+      if (mm !== mesActual) {
+        mesActual = mm;
+        html += '<div class="fx-mes">' + meses[Number(mm) - 1] + '</div>';
+      }
+      html += '<div class="fx-row"><span class="fx-ico">' + (FECHA_ICONO[a.tipo] || '⭐') + '</span>' +
+        '<span class="fx-day">' + Number(a.md.slice(3)) + '</span>' +
+        '<input type="text" class="fx-edit" data-fxid="' + a.id + '" value="' + esc(a.title) + '">' +
+        '<button class="tk-del" data-fxdel="' + a.id + '">✕</button></div>';
+    });
+    html += '</div>';
+  }
+  return html;
+}
+
+function openFechas() {
+  openModal(fechasModalHTML());
+  const md = document.getElementById('modal-card');
+  md.querySelector('#md-x').onclick = () => { closeModal(); render(); };
   const add = () => {
-    const inp = root.querySelector('#fx-new'), f = root.querySelector('#fx-date');
-    if (!inp || !inp.value.trim() || !f || !f.value) return;
-    const kind = root.querySelector('#fx-kind');
+    const inp = md.querySelector('#fx-new');
+    if (!inp || !inp.value.trim()) return;
+    const mes = Number(md.querySelector('#fx-mes').value);
+    const dia = Number(md.querySelector('#fx-dia').value);
+    // 31 de febrero y companeros: se recorta al ultimo dia real del mes
+    const tope = new Date(2024, mes, 0).getDate();   // 2024 es bisiesto: febrero da 29
+    const d = Math.min(dia, tope);
     (DB.anual || (DB.anual = [])).push(stamp({
-      id: uid(), md: f.value.slice(5), title: inp.value.trim(), tipo: kind ? kind.value : 'otro'
+      id: uid(),
+      md: String(mes).padStart(2, '0') + '-' + String(d).padStart(2, '0'),
+      title: inp.value.trim(),
+      tipo: md.querySelector('#fx-kind').value
     }));
-    saveDB(); render();
+    saveDB(); openFechas();
   };
-  const b = root.querySelector('#fx-add');
-  if (b) b.onclick = add;
-  const inp = root.querySelector('#fx-new');
-  if (inp) inp.onkeydown = e => { if (e.key === 'Enter') add(); };
-  root.querySelectorAll('[data-fxdel]').forEach(el => el.onclick = () => {
+  md.querySelector('#fx-add').onclick = add;
+  md.querySelector('#fx-new').onkeydown = e => { if (e.key === 'Enter') add(); };
+  md.querySelectorAll('.fx-edit').forEach(el => el.onchange = () => {
+    const a = (DB.anual || []).find(x => x.id === el.dataset.fxid);
+    if (!a) return;
+    const v = el.value.trim();
+    if (!v) return;
+    a.title = v; stamp(a); saveDB();
+  });
+  md.querySelectorAll('[data-fxdel]').forEach(el => el.onclick = () => {
     const id = el.dataset.fxdel;
     tomb('fx:' + id);
     DB.anual = (DB.anual || []).filter(x => x.id !== id);
-    saveDB(); render();
+    saveDB(); openFechas();
   });
+}
+
+function bindFechas(root) {
+  const b = root.querySelector('#fx-manage');
+  if (b) b.onclick = openFechas;
 }

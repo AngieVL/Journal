@@ -1,5 +1,5 @@
 // ===== App shell: navigation, modal, settings =====
-const APP_VERSION = '56'; // debe coincidir con ?v= de index.html y sw.js
+const APP_VERSION = '57'; // debe coincidir con ?v= de index.html y sw.js
 loadDB();
 
 // ---- theme & accent ----
@@ -245,6 +245,8 @@ function openSettings() {
   html += '<button class="btn secondary small" id="j-add" style="width:100%">+ ' + t('set.addblock') + '</button>';
   html += '<label class="gm-off" style="margin-top:12px"><input type="checkbox" id="set-fest"' +
     (DB.settings.festivos !== false ? ' checked' : '') + '> ' + t('set.festivos') + '</label>';
+  html += '<button class="btn secondary" id="set-fechas" style="width:100%;margin-top:10px">📅 ' +
+    t('fx.managetitle') + ' (' + (DB.anual || []).length + ')</button>';
 
   html += '<label class="fld">🎨 ' + t('set.cats') + '</label><div class="muted" style="font-size:12px">' + t('set.catshint') + '</div>';
   (DB.categories || []).forEach(c => {
@@ -336,6 +338,8 @@ function openSettings() {
   md.querySelectorAll('[data-jfin]').forEach(el => el.onchange = () => { jj.bloques[el.dataset.jfin].fin = el.value; guardarJornada(); });
   md.querySelectorAll('[data-jque]').forEach(el => el.onchange = () => { jj.bloques[el.dataset.jque].que = el.value.trim(); guardarJornada(); });
   md.querySelectorAll('[data-jdel]').forEach(b => b.onclick = () => { jj.bloques.splice(Number(b.dataset.jdel), 1); guardarJornada(); });
+  const bf = md.querySelector('#set-fechas');
+  if (bf) bf.onclick = openFechas;
   const sf = md.querySelector('#set-fest');
   if (sf) sf.onchange = () => { DB.settings.festivos = sf.checked; stamp(DB.settings); saveDB(); };
   const jadd = md.querySelector('#j-add');
