@@ -239,8 +239,14 @@ function mergeRemote(r) {
 
   // --- metas por título; hitos y pasos por título dentro de su meta ---
   DB.goals = mergeNamed(DB.goals || [], r.goals, 'goal:', (lg, rg) => {
-    // si la meta se editó más recientemente allá, se toma entera (hitos y pasos incluidos)
-    if (remoteNewer(lg, rg)) { overwrite(lg, rg); return; }
+    // Los datos sueltos de la meta (título, categoría, objetivo) los manda el
+    // lado editado más tarde. Los hitos y los pasos NO: antes se reemplazaba la
+    // meta entera, así que lo que ella marcaba en una pantalla desaparecía si la
+    // otra había tocado esa misma meta después. Ahora se fusionan uno por uno.
+    if (remoteNewer(lg, rg)) {
+      ['title', 'category', 'year', 'target', 'tracker', 'doneAt', 'mt']
+        .forEach(k => { if (k in rg) lg[k] = rg[k]; });
+    }
     lg.done = lg.done || rg.done;
     if ((rg.count || 0) > (lg.count || 0)) lg.count = rg.count;
     const msByName = new Map((lg.milestones || []).map(m => [lowKey(m.title) + '|' + m.quarter, m]));

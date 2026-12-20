@@ -1,5 +1,5 @@
 // ===== App shell: navigation, modal, settings =====
-const APP_VERSION = '58'; // debe coincidir con ?v= de index.html y sw.js
+const APP_VERSION = '59'; // debe coincidir con ?v= de index.html y sw.js
 loadDB();
 
 // ---- theme & accent ----
@@ -424,7 +424,9 @@ async function sincronizarAlVolver() {
 // volver al frente: en Android la PWA se "resume" sin reiniciarse
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') sincronizarAlVolver();
-  else if (typeof pushOnly === 'function' && navigator.onLine) pushOnly();  // salir: dejar lo local a salvo
+  // Al salir se sube, pero comprobando antes la nube: pushOnly subía a ciegas y
+  // podía pisar lo que el otro dispositivo hubiera escrito mientras tanto.
+  else if (typeof subirSeguro === 'function' && navigator.onLine) subirSeguro();
 });
 // y al recuperar el foco de la ventana: en escritorio esto sí distingue
 // "estaba en otra app" de "la ventana sigue visible"
